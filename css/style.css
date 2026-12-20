@@ -1,0 +1,451 @@
+/* Garage Franklin v0.4 : identité « bleu d'atelier, orange de sécurité », mise en page de magazine (atelier de nuit).
+   Architecture du style garage FORGE (cinq champs, une action par écran, barre du pouce).
+   Identité propre au garage : le bleu de ses lettres et de sa porte d'atelier, poussé en aplats francs ;
+   l'orange des bandes de sécurité d'un pont élévateur, réservé à l'action et aux repères ;
+   l'écran de la valise de diagnostic pour la note et le statut ; la plaque de rue émaillée.
+   Palette (E16) : six couleurs, rôles et contrastes dans DESIGN/DESIGN.md. Orange en texte : sur graphite seulement. */
+
+@font-face { font-family: "Barlow"; src: url("../fonts/barlow-400-latin.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("../fonts/barlow-600-latin.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url("../fonts/barlow-condensed-700-latin.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("../fonts/ibm-plex-mono-500-latin.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  --mur: #FFFFFF;     /* le mur blanc : en-tête, cartes, texte sur bleu et sur graphite */
+  --beton: #ECEFF3;   /* le sol d'atelier : champ clair */
+  --encre: #14171C;   /* graphite : texte, champ sombre, écran de diagnostic, pied */
+  --gris: #545A64;    /* texte secondaire sur fond clair */
+  --bleu: #1D4ED8;    /* le bleu Franklin : premier écran, questions, plaque de rue */
+  --signal: #FF6B1A;  /* l'orange de sécurité : boutons d'appel, bandes, champ des avis ; en texte sur graphite seulement */
+  --rayure: repeating-linear-gradient(-45deg, var(--signal) 0 12px, var(--encre) 12px 24px);
+  --affiche: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --texte: "Barlow", system-ui, sans-serif;
+  --chiffre: "Plex Mono", ui-monospace, Consolas, monospace;
+  --marge: clamp(20px, 5vw, 64px);
+  --large: 1240px;
+  --bord: max(var(--marge), (100% - var(--large)) / 2);
+  --ecart: clamp(72px, 6vw + 40px, 136px);
+  --pente: 5.2vw;     /* tan 3° : la coupe en diagonale des trois passages, l'angle de la bande de sécurité */
+  --t-petit: 0.875rem;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Base */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; interpolate-size: allow-keywords; }
+body { margin: 0; background: var(--mur); color: var(--encre); font: 400 1.0625rem/1.55 var(--texte); }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a:not(.btn):hover { text-decoration-thickness: 3px; }
+a:not(.btn):active { opacity: 0.7; }
+h1, h2, h3 { font-family: var(--affiche); font-weight: 700; text-transform: uppercase; line-height: 0.94; letter-spacing: 0.005em; text-wrap: balance; }
+h1 { font-size: clamp(2.6rem, 1rem + 7vw, 7rem); }
+h2 { font-size: clamp(2.5rem, 1.2rem + 4.2vw, 5.5rem); }
+h3 { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.125rem); line-height: 1; }
+strong, b { font-weight: 600; }
+.ns { white-space: nowrap; }
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.doux { color: var(--gris); }
+.petit { font-size: var(--t-petit); color: var(--gris); }
+.chapo { font-size: clamp(1.125rem, 1rem + 0.4vw, 1.3125rem); max-width: 34em; }
+:focus-visible { outline: 3px solid var(--bleu); outline-offset: 3px; }
+.une :focus-visible, .champ--bleu :focus-visible, .champ--encre :focus-visible, .pied :focus-visible, .pouce :focus-visible { outline-color: var(--mur); }
+.champ--signal :focus-visible { outline-color: var(--encre); }
+.evitement { position: absolute; left: 12px; top: -100px; z-index: 50; background: var(--encre); color: var(--mur); padding: 12px 16px; }
+.evitement:focus { top: 12px; }
+.cadre { width: min(100%, var(--large)); margin-inline: auto; }
+
+/* Bandeau de démonstration */
+.demo { padding: 8px var(--marge); background: var(--encre); color: var(--mur); font: 500 0.75rem/1.4 var(--chiffre); letter-spacing: 0.04em; text-align: center; }
+.demo strong { font-weight: 500; text-transform: uppercase; }
+
+/* Boutons : l'appel en orange de sécurité ; grandit au survol, s'enfonce au clic (propriété scale, GSAP garde transform) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border: 2px solid transparent; border-radius: 0; font: 600 1rem/1.1 var(--texte); text-decoration: none; text-align: center; max-width: 100%; cursor: pointer; transition: scale 160ms var(--ease), box-shadow 160ms var(--ease), background-color 160ms var(--ease); }
+.btn-plein { background: var(--signal); color: var(--encre); box-shadow: 0 6px 0 -2px rgba(20, 23, 28, 0.35); }
+.btn-ligne { background: transparent; color: inherit; border-color: currentColor; }
+.btn:active { scale: 0.94; filter: brightness(0.88); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { scale: 1.04; }
+  .btn-plein:hover { box-shadow: 0 10px 0 -2px rgba(20, 23, 28, 0.35); }
+  .btn-ligne:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+  .btn:hover:active { scale: 0.94; filter: brightness(0.88); }
+}
+.champ--signal .btn-plein { background: var(--encre); color: var(--mur); }
+.lien { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.lien .ico { transition: transform 160ms var(--ease); }
+.lien:hover .ico { transform: translateX(4px); }
+.lien:active { text-decoration-thickness: 4px; }
+
+/* Étiquette de rubrique : un trait, la lettre, le nom (la bande de sécurité est réservée aux trois passages) */
+.rubrique { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; font: 500 0.75rem/1.2 var(--chiffre); letter-spacing: 0.1em; text-transform: uppercase; }
+.rubrique::before { content: ""; width: 28px; height: 2px; background: currentColor; }
+
+/* En-tête : l'enseigne, lettres bleues capitales sur le mur blanc */
+.tete { background: var(--mur); color: var(--bleu); }
+.tete-bande { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; width: min(100%, calc(var(--large) + 2 * var(--marge))); margin-inline: auto; padding: 6px var(--marge) 0; }
+.marque { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--bleu); text-decoration: none; }
+.embleme { width: 36px; height: 36px; }
+.marque-nom { display: grid; }
+.mot { font: 700 1.625rem/0.9 var(--affiche); text-transform: uppercase; letter-spacing: 0.04em; }
+.prem { margin-top: 3px; font: 500 0.75rem/1.2 var(--chiffre); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre); }
+.menu { flex-basis: 100%; color: var(--encre); }
+.menu ul { display: flex; gap: 22px; }
+.menu a { display: flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; white-space: nowrap; border-bottom: 4px solid transparent; transition: border-color 160ms var(--ease); }
+.menu a:hover { border-bottom-color: var(--bleu); }
+.menu a:active { opacity: 0.7; }
+.menu a[aria-current="page"] { border-bottom-color: var(--encre); }
+.tete-actions { display: none; }
+@media (min-width: 1080px) {
+  .tete-bande { flex-wrap: nowrap; padding-block: 14px; }
+  .embleme { width: 40px; height: 40px; }
+  .mot { font-size: 1.75rem; }
+  .menu { flex-basis: auto; margin-left: auto; }
+  .menu ul { gap: 28px; }
+  .tete-actions { display: flex; gap: 12px; }
+  .tete-actions .btn-ligne { color: var(--encre); }
+}
+
+/* Premier écran : la photo en scène sur fond graphite ; le panneau bleu du titre et l'écran de diagnostic
+   posés à cheval sur son bord bas, comme une mise en page imprimée. */
+.une { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 var(--bord) 32px; background: var(--encre); color: var(--mur); }
+.une-photo { position: relative; overflow: hidden; margin-inline: calc(-1 * var(--bord)); height: clamp(120px, min(100svh - 462px, 50vw), 360px); /* la longueur de la page ne dépend plus de la hauteur de l'écran (E14) */ background: var(--encre); }
+.une-photo img, .une-photo picture, .une-photo > svg { width: 100%; height: 100%; object-fit: cover; }
+.une-photo img { object-position: 50% 45%; }
+@media (min-width: 1080px) { .une-photo img { object-position: 50% 28%; } } /* le capot et le pont, pas le plafond */
+.une-panneau { position: relative; z-index: 1; display: grid; gap: 10px; align-content: start; margin-top: -34px; padding: 16px 18px 18px; background: var(--bleu); }
+.ligne-h1 { display: block; overflow: hidden; padding-bottom: 0.04em; }
+.ligne-h1 > span { display: inline-block; }
+.une-lieu { display: flex; gap: 10px; align-items: flex-start; font-size: 1.125rem; max-width: 30em; }
+.une-lieu .ico { margin-top: 4px; }
+.une .chapo { color: var(--mur); }
+.une-actions { display: none; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
+.une-actions .btn-ligne { color: var(--mur); }
+.une .fiche { position: relative; z-index: 1; margin-top: 12px; }
+@media (min-width: 1080px) {
+  .une { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: 1fr auto; column-gap: clamp(32px, 4vw, 64px); min-height: clamp(620px, 90svh, 940px); padding-bottom: calc(var(--pente) + 36px); }
+  .une-photo { position: absolute; inset: 0 0 calc(var(--pente) + 150px); height: auto; margin: 0; }
+  .une-photo img, .une-photo picture, .une-photo > svg { position: absolute; inset: 0; }
+  .une-photo img { scale: 1.06; }
+  .une-photo:has(> .facade)::after { display: none; } /* le dessin de la façade reste net et entier */ /* marge pour la profondeur (24 px au plus) */
+  /* lecture : graphite en haut (en-tête) et en bas (panneaux), la voiture reste claire au centre droit */
+  .une-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 23, 28, 0.45), transparent 26%), linear-gradient(0deg, rgba(20, 23, 28, 0.7), transparent 42%); pointer-events: none; }
+  .une-panneau { grid-row: 2; grid-column: 1; align-self: end; gap: 14px; margin: 0; padding: clamp(28px, 2.6vw, 44px); }
+  .une h1 { font-size: clamp(4rem, 1.6rem + 4.6vw, 6.25rem); } /* à 1 920 px, aucun mot seul sur sa ligne */
+  .une-actions { display: flex; }
+  .une .fiche { grid-row: 2; grid-column: 2; align-self: end; margin: 0; }
+}
+
+/* L'écran de diagnostic : fond graphite, lectures en chiffres orange */
+.fiche { background: var(--mur); color: var(--encre); border: 2px solid var(--encre); }
+.une .fiche { background: var(--encre); color: var(--mur); border: 0; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12), 0 18px 40px -18px rgba(20, 23, 28, 0.6); }
+.fiche-ligne { display: grid; grid-template-columns: 4.75rem 1fr; gap: 12px; padding: 12px 14px; }
+.fiche-ligne + .fiche-ligne { border-top: 1px solid var(--encre); }
+.une .fiche-ligne + .fiche-ligne { border-top: 1px dashed rgba(255, 255, 255, 0.25); }
+.fiche-label { padding-top: 3px; font: 500 0.75rem/1.3 var(--chiffre); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gris); }
+.une .fiche-label { color: var(--signal); }
+.fiche-valeur { display: grid; gap: 4px; align-content: start; }
+.fiche .note strong { font-size: 1.125rem; }
+.releve { font-size: 0.9375rem; color: var(--gris); }
+.une .releve { color: rgba(255, 255, 255, 0.78); }
+.releve a { display: inline-block; padding-block: 12px; margin-block: -12px; color: inherit; font-weight: 600; }
+.une .releve a { color: var(--mur); }
+.cases { display: flex; gap: 4px; margin-bottom: 4px; }
+.cases i { --p: 100%; width: 22px; height: 10px; background: linear-gradient(90deg, var(--signal) var(--p), rgba(255, 255, 255, 0.18) 0); }
+.cases i:last-child { --p: 90%; }
+
+/* Le statut : un témoin lumineux, orange allumé quand l'atelier est ouvert */
+.etat { display: grid; grid-template-columns: 12px 1fr; align-items: center; gap: 2px 10px; }
+.etat-note { grid-column: 2; }
+.etat[hidden] { display: none; }
+.etat-point { width: 12px; height: 12px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 3px rgba(255, 107, 26, 0.25), 0 0 12px rgba(255, 107, 26, 0.9); }
+.etat[data-ouvert="non"] .etat-point { background: var(--gris); box-shadow: none; }
+.etat-texte { display: inline-block; margin: 3px 0; font: 500 0.875rem/1.15 var(--chiffre); letter-spacing: 0.05em; text-transform: uppercase; font-weight: 500; }
+.une .etat-texte { color: var(--signal); }
+.une .etat[data-ouvert="non"] .etat-texte { color: var(--mur); }
+.etat-note { font-size: 0.8125rem; color: var(--gris); }
+.une .etat-note { color: rgba(255, 255, 255, 0.78); }
+.horaires-court { font-size: 0.9375rem; }
+
+/* Champs */
+.champ { position: relative; padding: var(--ecart) var(--marge); }
+.champ--mur { background: var(--mur); }
+.champ--beton { background: var(--beton); }
+.champ--bleu { background: var(--bleu); color: var(--mur); }
+.champ--encre { background: var(--encre); color: var(--mur); }
+.champ--signal { background: var(--signal); color: var(--encre); }
+/* Les trois passages : le champ suivant se coupe en diagonale (3°) et la bande de sécurité suit la coupe */
+.coupe { margin-top: calc(-1 * var(--pente)); padding-top: calc(var(--ecart) + var(--pente)); clip-path: polygon(0 var(--pente), 100% 0, 100% 100%, 0 100%); }
+.coupe::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--pente) + 14px); background: var(--rayure); clip-path: polygon(0 var(--pente), 100% 0, 100% 14px, 0 calc(var(--pente) + 14px)); }
+.tete-section { display: grid; gap: 14px; max-width: 46rem; }
+.champ--encre .chapo, .champ--encre .doux, .champ--encre .petit { color: rgba(255, 255, 255, 0.8); }
+
+/* Ce que fait l'atelier : grands numéros en contour derrière les photos.
+   Accueil : une grande carte face à deux cartes empilées, toute la carte mène à la page entretien.
+   Page entretien : des rangs alternés, photo d'un côté, services de l'autre. */
+.ordre { --num: clamp(4.5rem, 3rem + 5vw, 9.5rem); display: grid; gap: 44px; margin-top: 44px; }
+.ordre-ligne { position: relative; display: flex; flex-direction: column; transition: opacity 220ms var(--ease); }
+.ordre-num { order: -1; position: relative; z-index: 0; margin: 0 0 calc(-0.14 * var(--num)) -0.04em; font: 700 var(--num)/1 var(--affiche); color: transparent; -webkit-text-stroke: 2px var(--signal); pointer-events: none; transition: translate 300ms var(--ease); }
+.ordre-photo { position: relative; z-index: 1; overflow: hidden; aspect-ratio: 3 / 2; background: var(--encre); }
+.ordre-photo img { width: 100%; height: 100%; object-fit: cover; transition: scale 300ms var(--ease), filter 220ms var(--ease); }
+.ordre-texte { display: grid; gap: 12px; align-content: start; padding-top: 18px; }
+.ordre-texte > p { max-width: 32em; }
+.ordre-texte h3 { transition: translate 300ms var(--ease); }
+.ordre-texte .btn { justify-self: start; }
+.porte-lien::after { content: ""; position: absolute; inset: 0; z-index: 2; } /* toute la carte est le lien */
+.porte-lien { justify-self: start; }
+.ordre-appel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, 0.25); font-size: 1.125rem; }
+@media (min-width: 900px) {
+  /* une grande carte en tête (sa plaque de texte posée sur la photo), deux cartes dessous */
+  .ordre--portes { grid-template-columns: 1fr 1fr; gap: 56px clamp(32px, 4vw, 64px); }
+  .ordre--portes .porte:first-child { grid-column: 1 / -1; display: grid; grid-template-columns: 7fr 5fr; }
+  .ordre--portes .porte:first-child > * { grid-row: 1; }
+  .ordre--portes .porte:first-child .ordre-photo { grid-column: 1 / -1; aspect-ratio: 21 / 9; }
+  .ordre--portes .porte:first-child .ordre-num { grid-column: 1; justify-self: start; align-self: start; z-index: 2; margin: 0.06em 0 0 0.12em; --num: clamp(7rem, 3rem + 8vw, 13rem); }
+  /* un z-index d'élément de grille, sans position : le lien étiré reste attaché à toute la carte */
+  .ordre--portes .porte:first-child .ordre-texte { grid-column: 1; align-self: end; z-index: 2; padding: 26px 36px 0 0; background: var(--encre); }
+  .ordre--portes .porte:not(:first-child) .ordre-photo { aspect-ratio: 16 / 9; }
+  .ordre--liste { gap: clamp(64px, 7vw, 112px); }
+  .ordre--liste .ordre-ligne { display: grid; grid-template-columns: 6fr 5fr; grid-template-rows: auto 1fr; column-gap: clamp(32px, 5vw, 80px); align-items: start; }
+  .ordre--liste .ordre-photo { grid-row: 1 / 3; grid-column: 1; aspect-ratio: 4 / 3; }
+  .ordre--liste .ordre-num { grid-row: 1; grid-column: 2; margin: 0; }
+  .ordre--liste .ordre-texte { grid-row: 2; grid-column: 2; padding-top: 8px; }
+  .ordre--liste .ordre-ligne:nth-child(even) { grid-template-columns: 5fr 6fr; }
+  .ordre--liste .ordre-ligne:nth-child(even) .ordre-photo { grid-column: 2; }
+  .ordre--liste .ordre-ligne:nth-child(even) .ordre-num, .ordre--liste .ordre-ligne:nth-child(even) .ordre-texte { grid-column: 1; }
+}
+.champ--beton .ordre-num { -webkit-text-stroke-color: var(--bleu); }
+@media (hover: hover) and (pointer: fine) {
+  .ordre--portes:has(.porte:hover) .porte:not(:hover) { opacity: 0.55; }
+  .ordre--portes:has(.porte:hover) .porte:not(:hover) img { filter: grayscale(1); }
+  .porte:hover .ordre-photo img { scale: 1.05; }
+  .porte:hover h3 { translate: 6px 0; }
+  .porte:hover .ordre-num { translate: 0 -6px; }
+  .porte:hover .porte-lien .ico { transform: translateX(6px); }
+}
+
+/* Services de la page entretien */
+.services-liste { border-top: 2px solid currentColor; }
+.services-liste > div { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid currentColor; }
+.services-liste dt { font: 500 0.75rem/1.3 var(--chiffre); letter-spacing: 0.08em; text-transform: uppercase; }
+.services-liste dd { max-width: 34em; }
+
+/* Les avis : champ orange ; la note sur le relevé imprimé de la valise de diagnostic, les avis épinglés en colonne décalée */
+.avis { display: grid; gap: 48px; }
+.avis h2 { font-size: clamp(2.25rem, 1.4rem + 3vw, 4rem); }
+.ticket { margin-top: 28px; padding: 18px 22px 36px; max-width: 30rem; background: var(--encre); color: var(--mur);
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%; } /* bord déchiré du papier */
+.ticket-tete { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px dashed rgba(255, 255, 255, 0.35); font: 500 0.75rem/1.2 var(--chiffre); letter-spacing: 0.1em; text-transform: uppercase; color: var(--signal); }
+.avis-chiffre { display: flex; align-items: baseline; gap: 12px; margin: 18px 0 10px; font: 700 clamp(7rem, 4rem + 9vw, 11rem)/0.78 var(--affiche); }
+.avis-chiffre span { font: 500 1.125rem/1 var(--chiffre); letter-spacing: 0.06em; color: var(--signal); }
+.avis-ligne { margin-bottom: 16px; font-size: 1.0625rem; }
+.repartition { display: grid; gap: 6px; }
+.repartition li { display: grid; grid-template-columns: 4.6rem 1fr 2rem; align-items: center; gap: 10px; font: 500 0.8125rem/1.4 var(--chiffre); }
+.repartition li > span:last-child { text-align: right; }
+.barre { height: 8px; background: rgba(255, 255, 255, 0.16); }
+.barre i { display: block; height: 100%; background: var(--signal); transform-origin: left; }
+.barre--88 i { width: 92.6%; } .barre--5 i { width: 5.3%; } .barre--1 i { width: 1.1%; } .barre--0 i { width: 0; }
+.avis-mots { margin-top: 16px; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, 0.35); font-size: 0.9375rem; color: rgba(255, 255, 255, 0.85); }
+.avis-actions { margin-top: 24px; }
+.citations { display: grid; gap: 22px; align-content: center; }
+.citations li { display: grid; gap: 10px; padding: 22px 22px 20px; background: var(--mur); color: var(--encre); box-shadow: 8px 8px 0 var(--encre); }
+.citations blockquote p { font: 600 clamp(1.125rem, 1rem + 0.6vw, 1.4375rem)/1.35 var(--texte); }
+.citations li:first-child blockquote p { font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.75rem); line-height: 1.28; }
+.source { font: 500 0.75rem/1.45 var(--chiffre); letter-spacing: 0.03em; color: var(--gris); }
+@media (min-width: 900px) {
+  .avis { grid-template-columns: 5fr 7fr; gap: clamp(40px, 6vw, 96px); }
+  .ticket { rotate: -1.5deg; }
+  .citations li:nth-child(2) { margin-left: 14%; }
+  .citations li:nth-child(3) { margin-left: 5%; margin-right: 6%; }
+}
+
+/* Questions : champ bleu Franklin */
+.faq-bloc { position: relative; display: grid; gap: 32px; }
+/* Accueil : un grand « ? » en contour à la place d'une photo */
+.faq-signe { position: absolute; top: -0.12em; right: 0; font: 700 9rem/0.8 var(--affiche); color: transparent; -webkit-text-stroke: 3px var(--signal); pointer-events: none; }
+.faq-signe + .faq-cote { position: relative; }
+/* la question des horaires, répondue en grand à gauche sur ordinateur ; sur téléphone elle reste dans la liste */
+.faq-vedette { display: none; }
+.faq-photo { overflow: hidden; aspect-ratio: 2 / 1; background: var(--encre); }
+.faq-photo img { width: 100%; height: 100%; object-fit: cover; }
+.faq-cote { display: grid; gap: 24px; align-content: start; }
+.faq { counter-reset: q; border-bottom: 1px solid rgba(255, 255, 255, 0.4); }
+.faq details { border-top: 1px solid rgba(255, 255, 255, 0.4); }
+.faq summary { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 14px 0; font: 600 1.125rem/1.3 var(--texte); cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::before { counter-increment: q; content: "Q" counter(q, decimal-leading-zero); flex: none; width: 2.5rem; font: 500 0.75rem/1 var(--chiffre); color: rgba(255, 255, 255, 0.8); }
+.faq summary .ico { margin-left: auto; width: 32px; height: 32px; padding: 6px; background: var(--signal); color: var(--encre); transition: transform 200ms var(--ease); }
+.faq details[open] summary .ico { transform: rotate(45deg); }
+.faq summary:active { opacity: 0.7; }
+.faq summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.reponse { display: grid; gap: 10px; padding: 0 0 20px calc(2.5rem + 14px); }
+/* La réponse se déplie (navigateurs récents ; ailleurs elle s'affiche d'un coup) */
+.faq details::details-content { block-size: 0; overflow-y: clip; transition: block-size 280ms var(--ease), content-visibility 280ms allow-discrete; }
+.faq details[open]::details-content { block-size: auto; }
+@media (min-width: 900px) {
+  .faq-bloc { grid-template-columns: 5fr 7fr; align-items: stretch; gap: clamp(40px, 6vw, 96px); }
+  .faq-photo { position: relative; aspect-ratio: auto; min-height: 360px; }
+  .faq-photo img { position: absolute; inset: 0; }
+  .faq-vedette { display: grid; position: relative; align-content: center; gap: 14px; isolation: isolate; }
+  .faq-vedette .faq-signe { position: absolute; z-index: -1; inset: 50% auto auto 50%; translate: -50% -50%; font-size: clamp(18rem, 10rem + 18vw, 34rem); -webkit-text-stroke-width: 4px; opacity: 0.3; }
+  .faq-vedette-q { font: 700 clamp(1.75rem, 1.2rem + 1vw, 2.25rem)/1 var(--affiche); text-transform: uppercase; }
+  .faq-vedette .fiche-label, .faq-vedette .etat-note { color: rgba(255, 255, 255, 0.85); }
+  .faq-vedette .etat-texte { font-size: 1.125rem; }
+  .faq-vedette .horaires { font-size: 1.125rem; }
+  .faq .q-doublon { display: none; }
+  .faq { counter-reset: q 1; }
+}
+
+/* Le lieu : plaque de rue émaillée, numéro sur une étiquette orange, horaires sur fiche */
+.lieu { display: grid; gap: 40px; }
+.lieu-adresse, .lieu-heures { display: grid; gap: 20px; align-content: start; }
+.plaque { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem); line-height: 1; }
+.plaque > span { display: inline-block; vertical-align: top; padding: 0.34em 0.5em 0.28em; background: var(--bleu); color: var(--mur); border-radius: 12px; box-shadow: inset 0 0 0 4px var(--bleu), inset 0 0 0 7px var(--mur), 0 10px 24px -12px rgba(20, 23, 28, 0.6); }
+.plaque-num { min-width: 1.9em; margin: 0 0.12em 0.2em 0; text-align: center; }
+.adresse { max-width: 30em; }
+.lieu-facade { overflow: hidden; aspect-ratio: 2 / 1; max-width: 36rem; border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--bleu); }
+@media (min-width: 900px) { .lieu-facade { aspect-ratio: 16 / 9; } }
+.tel-grand { display: grid; gap: 8px; justify-items: start; padding: 16px 20px; background: var(--encre); color: var(--mur); text-decoration: none; transition: scale 160ms var(--ease); }
+.tel-grand .fiche-label { color: var(--signal); }
+.tel-num { font: 500 clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem)/1.1 var(--chiffre); letter-spacing: -0.01em; text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 3px; text-underline-offset: 7px; }
+.tel-grand:active { scale: 0.97; color: var(--signal); }
+@media (hover: hover) and (pointer: fine) { .tel-grand:hover { scale: 1.02; } }
+.horaires { display: grid; gap: 4px; }
+.lieu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+@media (min-width: 900px) { .lieu { grid-template-columns: 7fr 5fr; gap: clamp(40px, 6vw, 96px); } }
+
+/* Carte de pointage (venir.html) : une case par demi-heure, percée quand l'atelier est ouvert */
+.lieu--semaine .lieu-infos { display: grid; gap: 18px; align-content: start; }
+.semaine { display: grid; gap: 6px; padding: 14px 14px 10px; background: var(--mur); border: 2px solid var(--encre); box-shadow: 8px 8px 0 var(--bleu); }
+.semaine-tete { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 2px solid var(--encre); font: 500 0.75rem/1.2 var(--chiffre); letter-spacing: 0.08em; text-transform: uppercase; }
+.jour { display: grid; grid-template-columns: 5.2rem 1fr; align-items: center; gap: 10px; min-height: 28px; }
+.jour-nom { font: 500 0.75rem/1 var(--chiffre); text-transform: uppercase; letter-spacing: 0.04em; }
+.jour-piste { position: relative; height: 18px; background: radial-gradient(circle, transparent 3.5px, var(--gris) 3.5px 4.5px, transparent 5px) 0 50% / calc(100% / 22) 100% repeat-x; }
+.plage { position: absolute; top: 0; bottom: 0; background: radial-gradient(circle, var(--bleu) 5px, transparent 5.5px) 0 50% / calc(100% / var(--n)) 100% repeat-x; }
+.plage--matin { --n: 9; left: 0; width: 40.91%; }
+.plage--aprem { --n: 10; left: 54.55%; width: 45.45%; }
+.jour-ferme { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.jour-ferme span { padding: 1px 8px; background: var(--mur); border: 2px solid var(--gris); color: var(--gris); font: 500 0.75rem/1.3 var(--chiffre); text-transform: uppercase; letter-spacing: 0.08em; }
+.jour.is-aujourdhui .jour-nom { color: var(--bleu); font-weight: 500; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.maintenant { position: absolute; top: -4px; bottom: -4px; width: calc(100% / 22); border: 3px solid var(--signal); }
+.jour--echelle .jour-piste { height: 22px; background: none; }
+.repere { position: absolute; top: 4px; font: 500 0.75rem/1 var(--chiffre); color: var(--gris); white-space: nowrap; }
+.repere--8 { left: 0; }
+.repere--12 { left: 40.91%; transform: translateX(-100%); }
+.repere--14 { left: 54.55%; }
+.repere--19 { left: 100%; transform: translateX(-100%); }
+@media (max-width: 380px) { .jour { grid-template-columns: 4.2rem 1fr; } }
+
+/* Le tableau de bord (entretien.html) : les voyants s'allument au contact */
+.appel { display: grid; gap: 32px; }
+.appel > div { display: grid; gap: 16px; align-content: start; }
+@media (min-width: 900px) { .appel { grid-template-columns: 5fr 7fr; align-items: center; gap: clamp(40px, 6vw, 96px); } }
+.tableau-bord { display: grid; gap: 14px; padding: 18px; background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.07), transparent), var(--encre); border: 2px solid rgba(255, 255, 255, 0.14); border-radius: 0; }
+.voyants { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 560px) { .voyants { grid-template-columns: repeat(4, 1fr); } }
+.voyants li { display: grid; }
+.voyants li > p { margin-top: 8px; font-size: 0.9375rem; color: rgba(255, 255, 255, 0.85); }
+.voyant { display: grid; justify-items: center; align-content: center; gap: 10px; width: 100%; min-height: 128px; padding: 16px 10px; background: rgba(20, 23, 28, 0.6); border: 2px solid rgba(255, 255, 255, 0.18); border-radius: 0; color: var(--mur); font: 500 0.8125rem/1.2 var(--chiffre); letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; transition: border-color 160ms var(--ease), scale 160ms var(--ease); }
+.voyant:active { scale: 0.94; border-color: var(--signal); background: rgba(255, 107, 26, 0.12); }
+.voyant-nom { font: 500 0.8125rem/1.2 var(--chiffre); letter-spacing: 0.05em; text-transform: uppercase; }
+.voyant-ico { width: 48px; height: 48px; fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: stroke 160ms var(--ease), filter 160ms var(--ease); }
+.voyant[aria-pressed="true"] { border-color: var(--signal); }
+.voyant[aria-pressed="true"] .voyant-ico, .is-contact .voyant-ico { stroke: var(--signal); filter: drop-shadow(0 0 8px rgba(255, 107, 26, 0.95)); }
+.is-eteint .voyant-ico { stroke: rgba(255, 255, 255, 0.25); filter: none; }
+@media (hover: hover) and (pointer: fine) { .voyant:hover { border-color: var(--mur); scale: 1.04; } .voyant:hover:active { scale: 0.94; } }
+.voyant-ecran { min-height: 4.6em; padding: 14px 16px; border-left: 4px solid var(--signal); background: rgba(255, 255, 255, 0.06); font-size: 1.0625rem; }
+.voyant-ecran[hidden] { display: none; }
+
+/* Façade redessinée (venir.html) */
+.facade { width: 100%; height: 100%; }
+.facade text { font-family: var(--affiche); font-weight: 700; }
+
+/* Pages de texte */
+.prose { display: grid; gap: 16px; max-width: 46rem; }
+.prose h1 { font-size: clamp(2.6rem, 1.6rem + 4vw, 5rem); margin-bottom: 8px; }
+.prose h2 { font-size: clamp(1.6rem, 1.3rem + 1vw, 2.125rem); margin-top: 20px; }
+.prose ul { display: grid; gap: 10px; padding-left: 1.2em; list-style: square; }
+.url { overflow-wrap: anywhere; font: 500 0.875rem/1.5 var(--chiffre); }
+
+/* Pied : graphite sous une bande de sécurité */
+.pied { position: relative; background: var(--encre); color: var(--mur); padding: calc(clamp(48px, 6vw, 80px) + 14px) var(--marge) 40px; }
+.pied.coupe { padding-top: calc(clamp(48px, 6vw, 80px) + 14px + var(--pente)); }
+.pied-grille { display: grid; gap: 36px; width: min(100%, var(--large)); margin-inline: auto; }
+.pied h2 { margin-bottom: 12px; font: 500 0.75rem/1.3 var(--chiffre); letter-spacing: 0.1em; color: var(--signal); }
+.pied-grille > div:first-child h2 { font: 700 2rem/1 var(--affiche); letter-spacing: 0.03em; color: var(--mur); }
+.pied-logo { width: 56px; height: 56px; margin-bottom: 16px; }
+.pied p { max-width: 30em; }
+.pied-fort { font-weight: 600; }
+.pied ul { display: grid; gap: 2px; }
+.pied nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mur); }
+.pied p > a { display: inline-block; padding-block: 12px; color: var(--mur); } /* inline-flex mangerait l’espace avant le numéro */
+.pied-bas { display: grid; gap: 6px; width: min(100%, var(--large)); margin: 40px auto 0; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.3); font-size: var(--t-petit); color: rgba(255, 255, 255, 0.78); }
+.pied-bas a { color: var(--mur); }
+/* Liens dans une phrase : cible de 44 px sans changer l'interligne */
+.pied-bas a, .reponse p a, .petit a { display: inline-block; padding-block: 12px; margin-block: -12px; }
+@media (min-width: 900px) { .pied-grille { grid-template-columns: 5fr 4fr 3fr; } }
+
+/* Barre du pouce (téléphone et tablette) */
+.pouce { position: fixed; inset: auto 0 0 0; z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px var(--marge) calc(10px + env(safe-area-inset-bottom)); background: var(--encre); color: var(--mur); }
+.pouce .btn-plein { box-shadow: none; }
+body { padding-bottom: 68px; }
+@media (min-width: 1080px) { .pouce { display: none; } body { padding-bottom: 0; } }
+
+/* Téléphone : accueil ≤ 6 000 px à 360 px (E14) ; note et statut au-dessus de la barre du pouce (E02) */
+@media (max-width: 759px) {
+  .une-lieu { font-size: 1.0625rem; }
+  /* écran de diagnostic sur une rangée : note et statut côte à côte, au-dessus de la barre du pouce (E02) */
+  .une .fiche { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .une .fiche-ligne { grid-template-columns: 1fr; gap: 4px; padding: 10px 12px; }
+  .une .fiche-ligne + .fiche-ligne { border-top: 0; border-left: 1px dashed rgba(255, 255, 255, 0.25); }
+  .une .releve { display: none; } /* le relevé daté et la fiche Google sont au champ des avis */
+  .une .etat:not([hidden]) ~ .horaires-court { display: none; } /* sans script, les horaires remplacent le statut */
+  .une .fiche .note strong { font-size: 1rem; }
+  .une .note-chiffre { display: block; font: 700 2.375rem/0.9 var(--affiche); }
+  .faq-signe { font-size: 7rem; }
+  :root { --ecart: 48px; }
+  .ordre { --num: 3.75rem; gap: 36px; }
+  .ordre-num { margin-bottom: calc(-0.2 * var(--num)); }
+  .ordre-appel { margin-top: 24px; }
+  .ordre-photo { aspect-ratio: 16 / 9; }
+  .lieu { gap: 28px; }
+  .lieu-facade { aspect-ratio: 5 / 2; }
+  .etat-texte { font-size: 0.8125rem; letter-spacing: 0.02em; }
+  .une .cases { display: none; } /* les barres redisent « 4,9/5 » écrit à côté : la photo et le statut passent avant (E02, E08) */
+  .avis-chiffre { font-size: 7rem; }
+  .ordre { margin-top: 28px; }
+  .citations li { padding: 18px 18px 16px; box-shadow: 6px 6px 0 var(--encre); }
+}
+@media (max-width: 759px) and (max-height: 600px) {
+  .prem { display: none; }
+  .demo { padding-block: 6px; }
+  .une h1 { font-size: 2.1rem; }
+  .une-panneau { padding-block: 12px 14px; gap: 6px; }
+  .fiche-ligne { padding-block: 8px; }
+}
+
+/* Très petit téléphone (320 px) : le menu tient sur une ligne, la fiche garde la note et le statut sur une ligne chacun */
+@media (max-width: 359px) {
+  .menu ul { gap: 14px; }
+  .menu a { font-size: 0.875rem; }
+  .fiche-ligne { grid-template-columns: 3.5rem 1fr; gap: 10px; padding-inline: 10px; }
+  .une .fiche-ligne { grid-template-columns: 1fr; gap: 4px; }
+  .fiche .note strong { font-size: 1rem; }
+  .fiche-label { letter-spacing: 0.02em; }
+  .etat-texte { font-size: 0.75rem; letter-spacing: 0.02em; }
+  .une-lieu { font-size: 1rem; }
+  .une-lieu .ico { display: none; }
+}
+
+/* Mouvement réduit : rien ne bouge */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .btn:active, .btn:hover, .btn:hover:active, .voyant:active, .voyant:hover, .tel-grand:hover, .tel-grand:active { scale: none; }
+  .lien:hover .ico { transform: none; }
+  .porte:hover .ordre-photo img, .une-photo img, .une-photo > svg { scale: none; }
+  .porte:hover h3, .porte:hover .ordre-num { translate: none; }
+  .porte:hover .porte-lien .ico { transform: none; }
+}
