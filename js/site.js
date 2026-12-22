@@ -229,11 +229,20 @@
         let arret;   // à l'arrêt du défilement, une image nette, pas un fondu de deux
         tl.to(w, { i: N - 1, duration: 1, onUpdate: () => { peindre(w.i); clearTimeout(arret); arret = setTimeout(() => peindre(Math.round(w.i)), 140); } }, 0);
         tl.to(film.querySelector('.film-defiler'), { opacity: 0, duration: 0.04 }, 0);
-        film.querySelectorAll('[data-phrase]').forEach((p) => {
-          const [a, b] = p.dataset.phrase.split(' ').map(Number); const mots = p.querySelectorAll('span');
-          tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.01 }, a);
-          tl.fromTo(mots, { yPercent: 60, opacity: 0, filter: 'blur(10px)' }, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.06, stagger: 0.02, ease: 'power3.out' }, a);
-          if (b < 1) tl.to(mots, { yPercent: -40, opacity: 0, filter: 'blur(8px)', duration: 0.05, stagger: 0.015, ease: 'power2.in' }, b - 0.05);
+        // Le récit : une étape par plan. Chaque étape entre mot à mot (sort du flou) et repart vers le haut ; la 1re est là dès l'ouverture.
+        film.querySelectorAll('[data-recit]').forEach((e, k) => {
+          const [a, b] = e.dataset.recit.split(' ').map(Number); const mots = k === 0 ? e.children : e.querySelectorAll('.recit-titre span'); const reste = e.querySelectorAll('.recit-texte');
+          if (k === 0) {
+            // entrée portée par le bloc, sortie par ses enfants : les deux animations ne se disputent jamais les mêmes éléments
+            gsap.from(e, { y: 18, opacity: 0, filter: 'blur(8px)', duration: 0.45, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity,filter' });
+          } else {
+            tl.fromTo(mots, { yPercent: 50, opacity: 0, filter: 'blur(8px)' }, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.05, stagger: 0.015, ease: 'power3.out' }, a);
+            tl.fromTo(reste, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.05, ease: 'power3.out' }, a + 0.02);
+          }
+          if (b < 1) {
+            tl.to(mots, { yPercent: -40, opacity: 0, filter: 'blur(6px)', duration: 0.04, stagger: 0.01, ease: 'power2.in' }, b - 0.04);
+            tl.to(reste, { opacity: 0, duration: 0.03 }, b - 0.04);
+          }
         });
         tl.fromTo(film.querySelector('.film-voile'), { opacity: 0 }, { opacity: 0.85, duration: 0.12 }, 0.88);   // la fin du film se fond dans la section suivante
       });

@@ -693,3 +693,35 @@ body { padding-bottom: 68px; }
 .film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .film-phrase span { display: inline-block; }
 .film-voile { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--encre)); opacity: 0; pointer-events: none; }
+/* v0.8.2 : le récit du film (4 étapes) et le bandeau d'instruments */
+.film-phrase { display: none; }
+.film-scene::before { content: ""; position: absolute; inset: auto 0 0; z-index: 1; height: 62%; background: linear-gradient(0deg, rgba(5, 7, 10, 0.92) 8%, rgba(5, 7, 10, 0.55) 55%, transparent); pointer-events: none; }
+.film-bas { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; right: auto; max-width: calc(100% - var(--bord) - var(--marge)); padding: 8px 16px 8px 14px; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; background: rgba(10, 12, 16, 0.62); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7); }
+.film .note { gap: 8px; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.8); }
+.film .note strong { font-size: 1rem; color: var(--mur); }
+.film-chiffre { font-size: 1.75rem; }
+.film-etat { display: flex; align-items: center; gap: 0; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, 0.16); font-size: 0.8125rem; }
+.film .etat-note { display: none; }
+.film [data-etat]:not([hidden]) + .horaires-court { display: none; }   /* avec le script : le statut ; sans : les horaires */
+.film .etat { margin: 0; font: 500 0.75rem/1.2 var(--chiffre); letter-spacing: 0.08em; text-transform: uppercase; }
+.recit { position: absolute; z-index: 2; left: var(--bord); right: var(--marge); bottom: max(20%, 150px); max-width: 760px; }
+.recit-etape { display: grid; gap: 12px; }
+.recit-etape + .recit-etape { position: absolute; inset: auto 0 0; }
+.film:not(.film--joue) .recit-etape + .recit-etape { display: none; }
+.recit-n { display: flex; align-items: center; gap: 10px; margin: 0; font: 500 0.75rem/1 var(--chiffre); letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255, 255, 255, 0.78); }
+.recit-n b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--signal); color: var(--encre); font-weight: 700; letter-spacing: 0; }
+.recit-titre { margin: 0; font: 700 clamp(2.25rem, 6.2vw, 5.25rem)/0.92 var(--affiche); text-transform: uppercase; text-wrap: balance; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6); }
+.recit-titre span { display: inline-block; }
+.recit-texte { margin: 0; max-width: 46ch; font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem); line-height: 1.45; color: rgba(255, 255, 255, 0.86); }
+.recit-rail { position: absolute; left: 0; bottom: -28px; width: min(220px, 60%); height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.recit-rail i { display: block; height: 100%; background: var(--signal); transform: scaleX(0); transform-origin: left; }
+.film:not(.film--joue) .recit-rail { display: none; }
+@media (max-width: 759px) { .recit { bottom: max(26%, 190px); } .recit-texte { font-size: 0.9375rem; } }
+/* v0.8.3 : le premier écran présente le garage (comme Majorauto) ; le film commence au premier défilement */
+.recit-une { gap: 14px; }
+.recit-h1 { margin: 0; font: 700 clamp(2.4rem, 7.4vw, 6rem)/0.9 var(--affiche); text-transform: uppercase; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.6); }
+.recit-une .une-lieu { color: rgba(255, 255, 255, 0.9); }
+.recit-une .accueil-sur { margin: 0; }
+.recit-une .une-actions { margin-top: 6px; }
+@media (max-width: 759px) { .recit-h1 { font-size: clamp(2.1rem, 11vw, 3.2rem); } }
+.recit-une .accueil-sur, .recit-une .une-lieu { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.8); }
