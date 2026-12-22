@@ -97,6 +97,42 @@
     }
   }
 
+  // Accueil : les voyants des trois cartes s'allument ensemble au contact, puis s'éteignent (une fois).
+  const contact = document.querySelector('[data-contact]');
+  if (contact && 'IntersectionObserver' in window && !calme.matches) {
+    const io = new IntersectionObserver((e) => {
+      if (!e.some((x) => x.isIntersecting)) return;
+      io.disconnect();
+      contact.classList.add('is-contact');
+      setTimeout(() => contact.classList.remove('is-contact'), 1100);
+    }, { threshold: 0.45 });
+    io.observe(contact);
+  }
+
+  /* 2 bis. Le tableau de bord de l'accueil : l'aiguille de l'atelier suit l'heure de Paris (au repos hors des horaires),
+     et chaque voyant touché affiche sur l'écran ce qu'il veut dire et quoi faire. */
+  const bord = document.querySelector('[data-bord]');
+  if (bord) {
+    const ici = maintenantParis(new Date());
+    const aiguille = bord.querySelector('.cadran-atelier [data-aiguille]');
+    if (aiguille && PLAGES[ici.jour] && ici.min >= 480 && ici.min <= 1140) {
+      const angle = (-135 + (270 * (ici.min - 480)) / 660).toFixed(1);
+      aiguille.dataset.cible = angle;
+      aiguille.setAttribute('transform', `rotate(${angle} 100 100)`);
+    }
+    const lecture = bord.querySelector('[data-heure]');
+    if (lecture) lecture.textContent = String(Math.floor(ici.min / 60)).padStart(2, '0') + ':' + String(ici.min % 60).padStart(2, '0');
+    const ecran = bord.querySelector('[data-ecran]');
+    const voyants = [...bord.querySelectorAll('.voyant')];
+    voyants.forEach((b) => b.addEventListener('click', () => {
+      voyants.forEach((x) => { const choisi = x === b; x.setAttribute('aria-pressed', String(choisi)); x.classList.toggle('is-on', choisi); });
+      ecran.replaceChildren(b.querySelector('template').content.cloneNode(true));
+      if (window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        window.gsap.from(ecran.children, { opacity: 0, y: 4, filter: 'blur(2px)', duration: 0.18, ease: 'power2.out', stagger: 0.03, clearProps: 'all' });
+      }
+    }));
+  }
+
   /* 3. Mouvement (GSAP). Rien n'est caché avant que GSAP ne soit là ; sans lui, la page est déjà complète. */
   const gsap = window.gsap;
   if (!gsap) return;
@@ -122,6 +158,13 @@
     intro.push(gsap.from('[data-fiche]', { boxShadow: 'inset 0 0 0 2px rgba(255, 107, 26, 1), 0 0 28px -4px rgba(255, 107, 26, 0.7)', immediateRender: false, duration: 0.45, delay: 0.4, ease: 'power2.out', clearProps: 'boxShadow' }));
     intro.push(gsap.from('[data-cases] i', { '--p': '0%', duration: 0.2, ease: 'power2.out', stagger: 0.04, delay: 0.25, clearProps: '--p' }));
     intro.push(gsap.from('.une .etat-texte', { scale: 1.35, rotation: -9, duration: 0.28, delay: 0.3, ease: 'back.out(2.2)', clearProps: 'transform' }));
+    const noteUne = document.querySelector('[data-note-une]');
+    if (noteUne) {
+      const v = { n: 0 };
+      intro.push(gsap.to(v, { n: 4.9, duration: 0.45, delay: 0.05, ease: 'power2.out', onUpdate: () => { noteUne.textContent = v.n.toFixed(1).replace('.', ','); } }));
+      intro.push(gsap.fromTo('.tableau-une [data-etoiles]', { '--n': '0%' }, { '--n': '98%', duration: 0.45, delay: 0.05, ease: 'power2.out' }));
+      intro.push(gsap.from(noteUne, { scale: 1.25, duration: 0.26, delay: 0.32, ease: 'back.out(3)', clearProps: 'scale' }));
+    }
     // Les boutons arrivent avec le panneau qui se déplie : aucun mouvement propre, cliquables dès le départ.
 
     // Profondeur, ordinateur seulement : la photo suit le pointeur (10 px au plus) et le défilement (24 px au plus, dans son cadre).
@@ -152,12 +195,80 @@
         gsap.to(fond, { yPercent: () => 2400 / fond.offsetHeight, ease: 'none', scrollTrigger: { trigger: scene, start: 'top top', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
       }
     }
+    // Le film du premier écran : 96 images de synthèse (000-011 le contact, 012-031 la photo vers le pare-brise, 032-095 l'atelier en 3D).
+    // Dessinées sur un canvas avec un fondu entre deux images voisines : le défilement donne un mouvement continu, pas des sauts.
+    const film = document.querySelector('[data-film]');
+    if (film && window.ScrollTrigger && !(navigator.connection && navigator.connection.saveData)) {
+      const img = film.querySelector('[data-film-img]'); const N = 96;
+      const imgs = Array.from({ length: N }, (_, i) => { const im = new Image(); im.decoding = 'async'; im.src = `images/film/1280/${String(i).padStart(3, '0')}.webp`; return im; });
+      const pret = (im) => (im.complete ? Promise.resolve() : new Promise((ok) => { im.onload = ok; im.onerror = ok; }));
+      const ok = (n) => imgs[n].complete && imgs[n].naturalWidth;
+      const cv = document.createElement('canvas'); cv.className = 'film-canvas'; cv.setAttribute('aria-hidden', 'true'); const cx = cv.getContext('2d');
+      let pos = 0;
+      const taille = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d); peindre(pos); };
+      const poser = (im, a) => {   // object-fit: cover ; en portrait, le cadre suit la voiture qui part à gauche en fin de film
+        const k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight); const w = im.naturalWidth * k, h = im.naturalHeight * k;
+        const fx = (pos > 78 ? 50 - (pos - 78) * 0.75 : 50) / 100;
+        cx.globalAlpha = a; cx.drawImage(im, (cv.width - w) * fx, (cv.height - h) / 2, w, h);
+      };
+      function peindre(f) {
+        pos = f; let a = Math.floor(f); while (a > 0 && !ok(a)) a--; if (!ok(a)) return;
+        const b = Math.min(a + 1, N - 1); const t = f - a;
+        poser(imgs[a], 1); if (t > 0.02 && b !== a && ok(b)) poser(imgs[b], t);
+      }
+      const chiffre = film.querySelector('[data-note-film]');
+      Promise.all(imgs.slice(0, 12).map(pret)).then(() => {
+        gsap.registerPlugin(window.ScrollTrigger);
+        img.after(cv); film.classList.add('film--joue'); taille(); window.addEventListener('resize', taille); window.ScrollTrigger.refresh();
+        if (chiffre) { const n = { x: 0 }; gsap.to(n, { x: 4.9, duration: 0.45, ease: 'power2.out', onUpdate: () => { chiffre.textContent = n.x.toFixed(1).replace('.', ','); } }); }
+        gsap.from(film.querySelector('.film-bas'), { y: -10, opacity: 0, duration: 0.4, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity' });
+        const w = { i: 11 };
+        const v = { i: 0 };   // le contact : 0,5 s (E30) ; si le visiteur défile déjà, le défilement l'emporte
+        gsap.to(v, { i: 11, duration: 0.5, ease: 'power1.inOut', onUpdate: () => { if (w.i < 11.01) peindre(v.i); }, onComplete: () => peindre(w.i) });
+        const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: film, start: 'top top', end: 'bottom bottom', scrub: 0.8 } });
+        let arret;   // à l'arrêt du défilement, une image nette, pas un fondu de deux
+        tl.to(w, { i: N - 1, duration: 1, onUpdate: () => { peindre(w.i); clearTimeout(arret); arret = setTimeout(() => peindre(Math.round(w.i)), 140); } }, 0);
+        tl.to(film.querySelector('.film-defiler'), { opacity: 0, duration: 0.04 }, 0);
+        film.querySelectorAll('[data-phrase]').forEach((p) => {
+          const [a, b] = p.dataset.phrase.split(' ').map(Number); const mots = p.querySelectorAll('span');
+          tl.fromTo(p, { opacity: 0 }, { opacity: 1, duration: 0.01 }, a);
+          tl.fromTo(mots, { yPercent: 60, opacity: 0, filter: 'blur(10px)' }, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.06, stagger: 0.02, ease: 'power3.out' }, a);
+          if (b < 1) tl.to(mots, { yPercent: -40, opacity: 0, filter: 'blur(8px)', duration: 0.05, stagger: 0.015, ease: 'power2.in' }, b - 0.05);
+        });
+        tl.fromTo(film.querySelector('.film-voile'), { opacity: 0 }, { opacity: 0.85, duration: 0.12 }, 0.88);   // la fin du film se fond dans la section suivante
+      });
+    }
+    // La mise du contact (une fois, au chargement) : tous les voyants s'allument, les aiguilles balaient le cadran et reviennent,
+    // puis les voyants s'éteignent un à un ; le voyant moteur reste allumé. Chaque pièce a fini avant 500 ms (E30).
+    const bordUne = document.querySelector('[data-bord]');
+    if (bordUne) {
+      const tous = [...bordUne.querySelectorAll('.voyant')];
+      tous.forEach((v) => v.classList.add('allume'));
+      const cadre = bordUne.querySelector('.bord-cadre'); cadre.classList.add('eteint'); // le combiné s'éclaire avec le contact
+      requestAnimationFrame(() => requestAnimationFrame(() => cadre.classList.remove('eteint')));
+      const contact = gsap.timeline();
+      bordUne.querySelectorAll('[data-aiguille]').forEach((a) => {
+        gsap.set(a, { svgOrigin: '100 100', rotation: -135 });
+        contact.to(a, { rotation: 135, duration: 0.22, ease: 'power2.inOut' }, 0).to(a, { rotation: Number(a.dataset.cible), duration: 0.26, ease: 'power3.out' }, 0.22);
+      });
+      tous.forEach((v, i) => contact.call(() => v.classList.remove('allume'), null, 0.16 + i * 0.06));
+      contact.from(bordUne.querySelector('[data-ecran]').children, { opacity: 0, y: 6, duration: 0.2, ease: 'power2.out', stagger: 0.04 }, 0.24);
+      intro.push(contact);
+    }
     const compter = (el, duration, delay) => {
       const v = { n: 0 };
       const ecrire = () => { el.textContent = v.n.toFixed(1).replace('.', ','); };
       ecrire();
       intro.push(gsap.to(v, { n: 4.9, duration, delay, ease: 'power3.out', onUpdate: ecrire }));
     };
+
+    const plan = document.querySelector('[data-plan]');
+    if (plan && window.ScrollTrigger) {
+      gsap.registerPlugin(window.ScrollTrigger);
+      const traits = plan.querySelectorAll('.plan-trait');
+      gsap.fromTo(traits, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none', stagger: 0.08, scrollTrigger: { trigger: plan, start: 'top 92%', end: 'center 55%', scrub: 0.6 } });
+      plan.querySelectorAll('.plan-roue').forEach((r) => gsap.to(r, { rotation: 360, svgOrigin: r.querySelector('circle').getAttribute('cx') + ' 168', ease: 'none', scrollTrigger: { trigger: plan, start: 'top bottom', end: 'bottom top', scrub: 0.6 } }));
+    }
 
     const nettoyer = () => { clearTimeout(filet); document.removeEventListener('visibilitychange', auRetour); document.removeEventListener('resume', finir); };
     if (!('IntersectionObserver' in window)) return nettoyer;
@@ -173,7 +284,7 @@
         io.unobserve(x.target);
         intro.push(gsap.to(parts(x.target), { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out', stagger: { amount: 0.21 }, overwrite: true, clearProps: 'opacity,transform' }));
         // Les photos se découvrent de bas en haut, comme un pont qui monte, et se resserrent (600 ms au plus, E30)
-        const photos = x.target.matches('.ordre-photo, .faq-photo') ? [x.target] : x.target.querySelectorAll('.ordre-photo, .faq-photo');
+        const photos = x.target.matches('.ordre-photo, .faq-photo, .carte-photo') ? [x.target] : x.target.querySelectorAll('.ordre-photo, .faq-photo, .carte-photo');
         if (photos.length) {
           intro.push(gsap.fromTo(photos, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6, ease: 'expo.out', stagger: 0.08, clearProps: 'clipPath' }));
           intro.push(gsap.from([...photos].map((f) => f.querySelector('img')), { scale: 1.14, duration: 0.6, ease: 'power3.out', stagger: 0.08, clearProps: 'transform' }));
@@ -187,6 +298,12 @@
         if (plaque) intro.push(gsap.from(plaque.children, { scale: 1.04, rotation: -2, duration: 0.4, ease: 'back.out(1.6)', stagger: 0.08, clearProps: 'transform' }));
         const plages = x.target.querySelectorAll('.plage');
         if (plages.length) intro.push(gsap.fromTo(plages, { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.35, stagger: 0.02, ease: 'power2.out', clearProps: 'clipPath' })); // E30 : séquence de 0,53 s
+        const marques = x.target.querySelectorAll('mark');
+        if (marques.length) intro.push(gsap.from(marques, { backgroundSize: '0% 80%', duration: 0.5, delay: 0.25, ease: 'power2.inOut' }));
+        const sonnerie = x.target.querySelector('.appel-ico');
+        if (sonnerie) intro.push(gsap.fromTo(sonnerie, { rotation: -16 }, { rotation: 0, duration: 0.6, delay: 0.2, ease: 'elastic.out(1.4, 0.25)', clearProps: 'transform' }));
+        const etoiles = x.target.querySelector('[data-etoiles]');
+        if (etoiles) intro.push(gsap.fromTo(etoiles, { '--n': '0%' }, { '--n': '98%', duration: 0.55, ease: 'power2.out' }));
         const note = x.target.querySelector('.avis-chiffre [data-note]');
         if (!note) return;
         // Grande note : elle compte jusqu'à 4,9 pendant que les barres se remplissent (E30 : 600 ms au plus par élément).

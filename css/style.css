@@ -449,3 +449,247 @@ body { padding-bottom: 68px; }
   .porte:hover h3, .porte:hover .ordre-num { translate: none; }
   .porte:hover .porte-lien .ico { transform: none; }
 }
+
+/* ===== Accueil v0.5 (20/12/2026) : la voiture entière, un tableau de bord, des voyants, un plan d'atelier =====
+   Retours du directeur sur la v0.4 : photo cachée par le panneau, note sans impact, photo floue trop grande,
+   avis « faits par une IA », rien de mécanique, lieu et horaires mal présentés. */
+.visuellement-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Premier écran. Téléphone : photo, tableau de bord, texte. Ordinateur : texte à gauche, bande de sécurité, voiture entière à droite. */
+.une.accueil { grid-template-areas: "photo" "tableau" "texte"; padding: 0 0 32px; }
+.accueil .une-photo { grid-area: photo; margin: 0; height: auto; aspect-ratio: 16 / 11; max-height: 48svh; }
+.accueil .une-photo img { object-position: 50% 60%; }
+.tableau-une { grid-area: tableau; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 12px var(--marge); border-bottom: 1px dashed rgba(255, 255, 255, 0.25); }
+.t-note { display: flex; align-items: center; gap: 14px; }
+.accueil .note strong { display: flex; align-items: baseline; }
+.accueil .note-chiffre { display: inline-block; font: 700 3.25rem/0.85 var(--affiche); color: var(--signal); text-shadow: 0 0 26px rgba(255, 107, 26, 0.5); font-variant-numeric: tabular-nums; }
+.note-sur { margin-left: 4px; font: 500 1rem/1 var(--chiffre); color: rgba(255, 255, 255, 0.8); }
+.t-avis { display: grid; gap: 6px; font-size: 0.875rem; color: rgba(255, 255, 255, 0.82); }
+.t-avis a { display: inline-block; padding-block: 12px; margin-block: -12px; color: var(--mur); font-weight: 600; }
+.etoiles { --n: 98%; display: block; width: 120px; height: 22px; background: linear-gradient(90deg, var(--signal) var(--n), rgba(255, 255, 255, 0.22) 0);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3l-6.4 3.7 1.6-7.1L1.8 9.1 9 8.4z'/%3E%3C/svg%3E") 0 0 / 20% 100% repeat-x;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l3 6.6 7.2.7-5.4 4.8 1.6 7.1L12 17.3l-6.4 3.7 1.6-7.1L1.8 9.1 9 8.4z'/%3E%3C/svg%3E") 0 0 / 20% 100% repeat-x; }
+.t-etat { display: grid; gap: 4px; }
+@keyframes pouls { 50% { box-shadow: 0 0 0 7px rgba(255, 107, 26, 0), 0 0 18px rgba(255, 107, 26, 1); } }
+.etat[data-ouvert="oui"] .etat-point { animation: pouls 1.6s ease-in-out 3; } /* E30 : aucune boucle au-delà de 5 s */
+.accueil-texte { grid-area: texte; display: grid; gap: 14px; align-content: start; padding: 22px var(--marge) 0; }
+.accueil-sur { font: 500 0.75rem/1.2 var(--chiffre); letter-spacing: 0.12em; text-transform: uppercase; color: var(--signal); }
+.accueil-texte { container-type: inline-size; }
+.accueil h1 { font-size: clamp(2rem, 12cqi, 5.5rem); line-height: 0.9; }
+.accueil .ligne-h1 { white-space: nowrap; } /* une ligne = une idée ; la taille suit la largeur de la colonne */
+.ligne-h1--signal { color: var(--signal); }
+@media (min-width: 900px) {
+  .une.accueil { grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr); grid-template-rows: 1fr auto; grid-template-areas: "texte rayure photo" "tableau rayure photo"; column-gap: 0; min-height: clamp(580px, calc(100svh - 150px), 820px); padding: 0; }
+  .une.accueil::before { content: ""; grid-area: rayure; background: var(--rayure); } /* le bras du pont élévateur */
+  .accueil .une-photo { position: relative; inset: auto; height: auto; aspect-ratio: auto; max-height: none; }
+  .accueil .une-photo::after { display: none; }
+  .accueil .une-photo picture, .accueil .une-photo img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .accueil .une-photo img { object-position: 42% 62%; }
+  .accueil-texte { align-self: center; gap: 20px; padding: 48px clamp(28px, 3vw, 56px) 32px max(var(--marge), (100vw - var(--large)) / 2); }
+  .tableau-une { padding: 22px clamp(28px, 3vw, 56px) 30px max(var(--marge), (100vw - var(--large)) / 2); border-bottom: 0; border-top: 1px dashed rgba(255, 255, 255, 0.25); }
+  .accueil .note-chiffre { font-size: 4.5rem; }
+  .tableau-une .etoiles { width: 140px; height: 26px; }
+}
+
+/* A · Trois cartes, un voyant de tableau de bord chacune : ils s'allument ensemble au contact, puis au survol */
+.cartes { display: grid; gap: 20px; margin-top: 40px; }
+@media (min-width: 760px) { .cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.carte { position: relative; display: flex; flex-direction: column; background: color-mix(in srgb, var(--mur) 6%, var(--encre)); border: 1px solid rgba(255, 255, 255, 0.1); transition: translate 260ms var(--ease), border-color 200ms var(--ease), opacity 220ms var(--ease); }
+.carte-photo { overflow: hidden; aspect-ratio: 4 / 3; background: var(--encre); }
+.carte-photo img { width: 100%; height: 100%; object-fit: cover; transition: scale 280ms var(--ease), filter 220ms var(--ease); } /* E30 : survol ≤ 300 ms */
+.carte-voyant { position: relative; z-index: 1; display: grid; place-items: center; width: 60px; height: 60px; margin: -30px 0 0 20px; border-radius: 50%; background: var(--encre); border: 2px solid rgba(255, 255, 255, 0.2); transition: border-color 200ms var(--ease); }
+.carte-voyant svg { width: 30px; height: 30px; fill: none; stroke: rgba(255, 255, 255, 0.45); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke 200ms var(--ease), filter 200ms var(--ease); }
+.carte-voyant svg[viewBox="0 0 48 48"] { stroke-width: 3.6; }
+.is-contact .carte-voyant, .carte:hover .carte-voyant { border-color: var(--signal); }
+.is-contact .carte-voyant svg, .carte:hover .carte-voyant svg { stroke: var(--signal); filter: drop-shadow(0 0 6px rgba(255, 107, 26, 0.95)); }
+.carte-texte { display: grid; flex: 1; gap: 10px; align-content: start; padding: 14px 22px 18px; }
+.carte-num { font: 500 0.75rem/1 var(--chiffre); letter-spacing: 0.1em; color: var(--signal); }
+.carte h3 { font-size: clamp(1.6rem, 1.2rem + 1vw, 2rem); }
+.carte-texte > p:not(.carte-num) { color: rgba(255, 255, 255, 0.82); }
+@media (hover: hover) and (pointer: fine) {
+  .carte:hover { translate: 0 -6px; border-color: rgba(255, 255, 255, 0.35); }
+  .carte:hover .carte-photo img { scale: 1.06; }
+  .cartes:has(.carte:hover) .carte:not(:hover) { opacity: 0.6; }
+  .cartes:has(.carte:hover) .carte:not(:hover) img { filter: grayscale(1); }
+}
+.appel-bande { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px 18px; margin-top: 28px; padding: 20px 22px; background: color-mix(in srgb, var(--mur) 6%, var(--encre)); border-left: 6px solid var(--signal); }
+.appel-ico { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--signal); color: var(--encre); }
+.appel-ico .ico { width: 24px; height: 24px; }
+.appel-titre { font: 700 clamp(1.5rem, 1.2rem + 1vw, 2rem)/1 var(--affiche); text-transform: uppercase; }
+.appel-mots { display: grid; gap: 4px; }
+.appel-mots p:last-child { color: rgba(255, 255, 255, 0.82); }
+.btn-num { grid-column: 1 / -1; min-height: 56px; font: 500 1.25rem/1 var(--chiffre); }
+@media (min-width: 760px) { .appel-bande { grid-template-columns: auto 1fr auto; padding: 24px 28px; } .btn-num { grid-column: auto; } }
+
+/* B · Les avis : la note en très grand, les étoiles qui se remplissent, les mots qui reviennent, les avis surlignés */
+.compteur-avis { display: grid; gap: 12px; max-width: 26rem; margin-top: 24px; }
+.avis--accueil .avis-chiffre { margin: 0; color: var(--encre); font-size: clamp(7rem, 4rem + 9vw, 12rem); }
+.avis--accueil .avis-chiffre span { color: var(--encre); font-size: 1.5rem; }
+.etoiles--grand { width: 220px; height: 40px; background: linear-gradient(90deg, var(--encre) var(--n), rgba(20, 23, 28, 0.22) 0); }
+.compteur-avis .avis-ligne { margin: 4px 0 6px; }
+.compteur-avis .barre { background: rgba(20, 23, 28, 0.18); }
+.compteur-avis .barre i { background: var(--encre); }
+.avis-droite { display: grid; gap: 28px; align-content: start; }
+.mots > p { margin-bottom: 10px; font: 500 0.75rem/1.3 var(--chiffre); letter-spacing: 0.08em; text-transform: uppercase; }
+.mots ul { display: flex; flex-wrap: wrap; gap: 10px; }
+.mots li { display: inline-flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; background: var(--encre); color: var(--mur); font: 700 1.375rem/1 var(--affiche); text-transform: uppercase; letter-spacing: 0.02em; }
+.mots b { display: grid; place-items: center; min-width: 2.2rem; height: 2rem; padding: 0 6px; background: var(--signal); color: var(--encre); font: 500 0.9375rem/1 var(--chiffre); }
+.citations--libres { gap: 0; }
+.citations--libres li { position: relative; margin: 0 !important; padding: 22px 0 20px 64px; background: none; box-shadow: none; border-top: 2px solid var(--encre); }
+.citations--libres li:last-child { border-bottom: 2px solid var(--encre); }
+.citations--libres li::before { content: attr(data-initiale); position: absolute; left: 0; top: 24px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--encre); color: var(--signal); font: 700 1.375rem/1 var(--affiche); }
+.citations--libres .source { color: var(--encre); }
+.citations--libres mark { padding: 0 0.12em; color: inherit; background: linear-gradient(var(--mur), var(--mur)) 0 55% / 100% 80% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+@media (max-width: 759px) {
+  .citations--libres li { padding-left: 56px; }
+  .citations--libres li::before { width: 40px; height: 40px; }
+  .etoiles--grand { width: 180px; height: 33px; }
+}
+
+/* C · Questions : un plan d'atelier au trait, qui se dessine et dont les roues tournent au défilement */
+.plan { display: grid; place-items: center; align-self: center; width: 100%; max-width: 560px; padding: clamp(14px, 2vw, 28px); border: 2px solid rgba(255, 255, 255, 0.5); background: linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px) 0 0 / 24px 24px, color-mix(in srgb, var(--encre) 18%, var(--bleu)); }
+.plan-svg { width: 100%; height: auto; overflow: visible; fill: none; stroke: var(--mur); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.plan-axes path { stroke: rgba(255, 255, 255, 0.45); stroke-width: 1.2; stroke-dasharray: 14 4 3 4; }
+.plan-sol { stroke-width: 1.5; stroke-dasharray: 8 6; opacity: 0.7; }
+.plan-roue > circle:not(.plan-trait), .plan-roue > path { stroke-width: 1.5; }
+.plan-cote path { stroke: var(--signal); stroke-width: 1.5; }
+.plan-cote text, .plan-cartouche { fill: var(--mur); stroke: none; font: 500 15px var(--chiffre); letter-spacing: 0.06em; }
+
+/* D · Venir : la plaque et la façade ; à côté, l'atelier en ce moment, la semaine, le numéro */
+.lieu--accueil .lieu-facade { max-width: none; box-shadow: 10px 10px 0 var(--bleu); }
+.horloge { display: grid; gap: 18px; align-content: start; padding: clamp(20px, 2.4vw, 30px); background: var(--encre); color: var(--mur); }
+.horloge-tete { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px dashed rgba(255, 255, 255, 0.25); }
+.horloge .fiche-label { color: var(--signal); }
+.horloge .etat-texte { color: var(--signal); font-size: 1.25rem; }
+.horloge .etat[data-ouvert="non"] .etat-texte { color: var(--mur); }
+.horloge .etat-note { color: rgba(255, 255, 255, 0.7); }
+.semaine--sombre { gap: 8px; padding: 0; background: none; border: 0; box-shadow: none; }
+.semaine--sombre .jour { grid-template-columns: 2.6rem 1fr; min-height: 22px; }
+.semaine--sombre .jour-nom { color: rgba(255, 255, 255, 0.75); }
+.semaine--sombre .jour-piste { height: 14px; background: rgba(255, 255, 255, 0.08); }
+.semaine--sombre .plage { background: var(--signal); }
+.semaine--sombre .jour.is-aujourdhui .jour-nom { color: var(--mur); text-decoration-color: var(--signal); }
+.semaine--sombre .jour.is-aujourdhui .jour-piste { outline: 1px solid rgba(255, 255, 255, 0.55); outline-offset: 3px; }
+.semaine--sombre .jour-ferme span { padding: 0; background: none; border: 0; color: rgba(255, 255, 255, 0.55); }
+.semaine--sombre .maintenant { top: -4px; bottom: -4px; width: 3px; border: 0; background: var(--mur); box-shadow: 0 0 8px var(--mur); }
+.semaine--sombre .jour--echelle .jour-piste { background: none; }
+.semaine--sombre .repere { color: rgba(255, 255, 255, 0.6); }
+.horloge .horaires { font-size: 0.9375rem; color: rgba(255, 255, 255, 0.85); }
+.horloge .tel-grand { padding: 14px 0 0; background: none; border-top: 1px dashed rgba(255, 255, 255, 0.25); }
+.horloge .lieu-actions .btn { width: 100%; }
+@media (min-width: 900px) { .lieu--accueil { grid-template-columns: 7fr 5fr; align-items: start; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .etat-point { animation: none !important; }
+  .carte:hover { translate: none; }
+  .carte:hover .carte-photo img { scale: none; }
+}
+.plan ~ .faq-cote .faq { counter-reset: q; } /* accueil : la liste reprend à Q01 */
+.faq details[open] summary .ico { transform: none; }
+.faq summary .ico path { transform-box: fill-box; transform-origin: center; transition: transform 200ms var(--ease); }
+.faq details[open] summary .ico path { transform: rotate(45deg); } /* la croix tourne, le carré orange reste droit */
+.plan-svg { stroke-width: 3; }
+@media (min-width: 900px) { .plan { position: sticky; top: 96px; align-self: start; margin-top: 8px; } }
+@media (max-width: 759px) {
+  /* téléphone : cartes couchées, photo à gauche, pour tenir l'accueil sous 6 000 px (E14) */
+  .cartes { gap: 12px; margin-top: 28px; }
+  .carte { display: grid; grid-template-columns: 112px minmax(0, 1fr); }
+  .carte-photo { position: relative; grid-area: 1 / 1; aspect-ratio: auto; }
+  .carte-photo img { position: absolute; inset: 0; }
+  .carte-voyant { grid-area: 1 / 1; align-self: start; width: 42px; height: 42px; margin: 8px; }
+  .carte-voyant svg { width: 22px; height: 22px; }
+  .carte-texte { grid-area: 1 / 2; gap: 6px; padding: 14px 16px 8px; }
+  .carte h3 { font-size: 1.375rem; }
+  .carte-texte > p:not(.carte-num) { font-size: 1rem; line-height: 1.4; }
+  .plan { padding: 10px; }
+}
+.semaine--sombre .jour-ferme ~ .maintenant { display: none; } /* jour fermé : pas d'heure à montrer */
+@media (max-width: 759px) {
+  .lieu--accueil .lieu-facade { display: none; } /* la façade est en tête de « Venir au garage » */
+  .accueil .une-photo { aspect-ratio: 16 / 10; }
+  .semaine--sombre { gap: 6px; }
+  .semaine--sombre .jour { min-height: 18px; }
+  .mots li { padding: 6px 6px 6px 12px; font-size: 1.125rem; }
+  .mots b { height: 1.75rem; min-width: 1.9rem; font-size: 0.875rem; }
+}
+@media (max-width: 759px) {
+  :root { --ecart: 44px; }
+  .citations--libres li { padding-block: 18px 16px; }
+  .citations--libres li::before { top: 20px; }
+}
+.carte { transition: translate 260ms var(--ease), scale 160ms var(--ease), border-color 200ms var(--ease), opacity 220ms var(--ease); }
+.carte:has(.porte-lien:active) { scale: 0.98; } /* on sent l'appui sur toute la carte */
+@media (prefers-reduced-motion: reduce) { .carte:has(.porte-lien:active) { scale: none; } }
+.horloge :focus-visible { outline-color: var(--mur); } /* anneau lisible sur la carte sombre */
+
+/* Le contact (v0.7) : le premier écran est un tableau de bord. Deux cadrans portent la note et l'heure de l'atelier, l'écran explique le voyant touché. */
+.accueil .bord { display: grid; place-items: center; height: auto; aspect-ratio: auto; max-height: none; padding: 18px var(--marge) 14px; background: radial-gradient(ellipse 70% 60% at 50% 42%, #222935, var(--encre) 75%); }
+.accueil .bord::after { display: none; }
+.bord-cadre { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "g e d" "v v v"; align-items: center; gap: 12px clamp(6px, 1.4vw, 22px); width: 100%; max-width: 860px; padding: clamp(14px, 2.4vw, 34px) clamp(10px, 2vw, 30px) clamp(10px, 1.6vw, 22px); border-radius: 46% 46% 22px 22px / 34% 34% 22px 22px; background: linear-gradient(180deg, #1A1F27, #0E1116 62%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.07), inset 0 -14px 30px rgba(0, 0, 0, 0.55), 0 30px 60px -20px rgba(0, 0, 0, 0.8); }
+.bord-cadre::before { content: ""; position: absolute; inset: 0 8% auto; height: 46%; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent); pointer-events: none; } /* la visière du combiné */
+.cadran { display: block; width: 100%; height: auto; overflow: visible; }
+.cadran-note { grid-area: g; } .cadran-atelier { grid-area: d; }
+.cadran-fond { fill: #0B0D11; stroke: rgba(255, 255, 255, 0.14); stroke-width: 2; }
+.cadran-zone { fill: none; stroke: var(--bleu); stroke-width: 7; }
+.cadran-trait { stroke: rgba(255, 255, 255, 0.45); stroke-width: 2; stroke-linecap: round; }
+.cadran-trait--fort { stroke: var(--mur); stroke-width: 3.5; }
+.cadran-num { fill: var(--mur); font: 500 22px var(--chiffre); text-anchor: middle; }
+.cadran-titre { fill: rgba(255, 255, 255, 0.62); font: 500 15px var(--chiffre); letter-spacing: 0.1em; text-anchor: middle; }
+.cadran-lecture { fill: var(--mur); font: 700 34px var(--affiche); text-anchor: middle; }
+.aiguille path { fill: var(--signal); filter: drop-shadow(0 0 5px rgba(255, 107, 26, 0.85)); }
+.moyeu { fill: #2A303A; stroke: var(--signal); stroke-width: 2.5; }
+.bord-ecran { grid-area: e; align-self: stretch; display: grid; align-content: center; gap: 5px; min-width: 0; padding: 12px 12px 14px; border-radius: 10px; color: var(--mur); background: color-mix(in srgb, var(--bleu) 24%, #05070A); border: 1px solid color-mix(in srgb, var(--bleu) 70%, transparent); box-shadow: inset 0 0 28px rgba(29, 78, 216, 0.45); }
+.bord-ecran p { margin: 0; }
+.ecran-niveau { font: 500 0.75rem/1.2 var(--chiffre); letter-spacing: 0.08em; text-transform: uppercase; color: var(--signal); }
+.ecran-titre { font: 700 clamp(1rem, 0.8rem + 1vw, 1.5rem)/1 var(--affiche); text-transform: uppercase; }
+.ecran-texte { font: 400 0.8125rem/1.35 var(--texte); color: rgba(255, 255, 255, 0.86); }
+.bord-cadre .voyants { grid-area: v; justify-self: center; display: flex; justify-content: center; gap: clamp(0px, 1vw, 12px); margin: 0; padding: 4px clamp(6px, 1.4vw, 16px); list-style: none; align-items: center; border-radius: 999px; background: #07090C; box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.06); }
+.bord-cadre .voyants li { display: flex; }
+.bord-cadre .voyant { flex: none; display: grid; place-items: center; width: 48px; height: 48px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; transition: scale 160ms var(--ease), background-color 150ms ease; -webkit-tap-highlight-color: transparent; }
+.bord-cadre .voyant svg { width: 30px; height: 30px; fill: none; stroke: rgba(255, 255, 255, 0.34); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: stroke 150ms ease, filter 150ms ease; }
+.bord-cadre .voyant svg[viewBox="0 0 48 48"] { stroke-width: 3.6; }
+.bord-cadre .voyant.is-on svg, .bord-cadre .voyant.allume svg { stroke: var(--signal); filter: drop-shadow(0 0 6px rgba(255, 107, 26, 0.95)); }
+.bord-cadre .voyant[aria-pressed="true"] { background: rgba(255, 107, 26, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 107, 26, 0.7); }
+.bord-cadre .voyant:active { scale: 0.94; }
+.bord-cadre .voyant:focus-visible { outline: 3px solid var(--mur); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .bord-cadre .voyant:not(.is-on):hover svg { stroke: rgba(255, 255, 255, 0.7); } }
+@media (min-width: 900px) {
+  .accueil .bord { padding: 32px clamp(16px, 2vw, 40px); }
+  .ecran-texte { font-size: 0.9375rem; }
+  .bord-cadre .voyant { width: 60px; height: 60px; } .bord-cadre .voyant svg { width: 38px; height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) { .bord-cadre .voyant, .bord-cadre .voyant svg { transition: none; } }
+.bord-cadre.eteint .cadran-num, .bord-cadre.eteint .cadran-lecture, .bord-cadre.eteint .cadran-zone { opacity: 0.15; } /* avant le contact : combiné éteint */
+.cadran-num, .cadran-lecture, .cadran-zone { transition: opacity 260ms ease-out; }
+
+/* Le film (v0.8) : à l'ouverture, on est au volant ; le défilement fait sortir la caméra jusqu'à la voiture levée. Sans script : une image. */
+.film { position: relative; height: calc(100svh - 64px); background: #05070A; color: var(--mur); }
+.film.film--joue { height: 260svh; }
+.film-scene { position: sticky; top: 0; height: calc(100svh - 64px); overflow: hidden; }
+.film--joue .film-scene { height: 100svh; }
+.film-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.film-scene::after { content: ""; position: absolute; inset: 0 0 auto; height: 34%; background: linear-gradient(180deg, rgba(5, 7, 10, 0.86), transparent); pointer-events: none; }
+.film-legende { position: absolute; bottom: 12px; left: 12px; z-index: 2; margin: 0; padding: 3px 8px; border-radius: 4px; background: rgba(20, 23, 28, 0.72); font-size: 0.75rem; }
+.film-phrase { position: absolute; left: var(--bord); right: var(--marge); bottom: 22%; z-index: 2; margin: 0; font: 700 clamp(2.4rem, 7vw, 6.5rem)/0.92 var(--affiche); text-transform: uppercase; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.7); }
+.film-phrase--fin { color: var(--signal); }
+.film:not(.film--joue) .film-phrase--fin { display: none; }
+.film--joue .film-phrase { opacity: 0; }
+.film-bas { position: absolute; left: var(--bord); right: var(--marge); top: 14px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.film-bas p { margin: 0; }
+.film .note { display: flex; align-items: baseline; gap: 10px; font-size: 0.9375rem; }
+.film .note strong { font: 700 1.25rem/1 var(--affiche); }
+.film-chiffre { font-size: 2.75rem; color: var(--signal); text-shadow: 0 0 22px rgba(255, 107, 26, 0.5); }
+.film-etat { display: grid; gap: 2px; font-size: 0.875rem; }
+.film-etat .horaires-court { color: rgba(255, 255, 255, 0.78); }
+.film-defiler { position: absolute; right: var(--marge); bottom: 18px; font: 500 0.75rem/1 var(--chiffre); letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.8; }
+.film-defiler::after { content: ""; display: block; width: 1px; height: 28px; margin: 8px auto 0; background: currentColor; }
+@media (max-width: 759px) { .film-defiler { display: none; } .film-phrase { bottom: 104px; } } /* note et statut en haut : visibles sous l'en-tête, au-dessus de la barre du pouce */
+@media (prefers-reduced-motion: reduce) { .film-defiler { display: none; } }
+.film .etat-note { color: rgba(255, 255, 255, 0.72); }
+/* v0.8.1 : l'accueil commence par le film ; la section suivante ne garde que le titre, le lieu et les actions */
+.une.accueil { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "texte"; min-height: 0; padding-bottom: 40px; }
+.une.accueil::before { display: none; }
+@media (min-width: 900px) { .accueil-texte { max-width: 980px; padding-top: 72px; padding-bottom: 40px; } }
+.film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.film-phrase span { display: inline-block; }
+.film-voile { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, var(--encre)); opacity: 0; pointer-events: none; }
