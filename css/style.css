@@ -664,7 +664,7 @@ body { padding-bottom: 68px; }
 
 /* Le film (v0.8) : à l'ouverture, on est au volant ; le défilement fait sortir la caméra jusqu'à la voiture levée. Sans script : une image. */
 .film { position: relative; height: calc(100svh - 64px); background: #05070A; color: var(--mur); }
-.film.film--joue { height: 260svh; }
+.film.film--joue { height: 300svh; } /* v0.9 : +40svh pour l'ouverture */
 .film-scene { position: sticky; top: 0; height: calc(100svh - 64px); overflow: hidden; }
 .film--joue .film-scene { height: 100svh; }
 .film-img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -725,3 +725,80 @@ body { padding-bottom: 68px; }
 .recit-une .une-actions { margin-top: 6px; }
 @media (max-width: 759px) { .recit-h1 { font-size: clamp(2.1rem, 11vw, 3.2rem); } }
 .recit-une .accueil-sur, .recit-une .une-lieu { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.8); }
+/* v0.9 : l'ouverture. Gros plan de nuit sur le combiné (voyant moteur), tiré de la même photo que le film :
+   au défilement, la caméra lève les yeux vers le pare-brise (--p de 0 à 1) jusqu'au cadrage exact de l'image 025 du film, qui prend le relais. */
+.ouverture { --voile-texte: 1; position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; background: #05070A; }
+.ouv-plaque { --p: 0; --hx: 22cqw; --hy: -3cqh; --hs: 1.85; position: absolute; left: 50%; top: 50%; width: max(100cqw, 177.778cqh); aspect-ratio: 16 / 9; transform-origin: 51.451% 55.688%; transform: translate(-50%, -50%) translate(calc(var(--hx) * (1 - var(--p)) - 1.41% * var(--p)), calc(var(--hy) * (1 - var(--p)) + 29.84% * var(--p))) scale(calc(var(--hs) * (1 - var(--p)) + 1.82 * var(--p))); will-change: transform; }
+@media (orientation: portrait) { .ouv-plaque { --hx: -8cqw; --hy: -26cqh; --hs: 1.5; } }
+@media (orientation: portrait) and (max-height: 700px) { .ouv-plaque { --hy: -32cqh; --hs: 1.35; } .recit-une .recit-texte { display: none; } }
+.ouv-plaque img { position: absolute; display: block; max-width: none; }
+.ouv-fond { inset: 0; width: 100%; height: 100%; }
+.ouv-gros { left: 17.113%; top: 15.873%; width: 72.917%; height: 79.365%; }
+.ouv-ecran { left: 40.179%; top: 43.651%; width: 46.875%; height: 23.148%; }
+.ouv-tous { opacity: 0; }
+/* la lueur orange du voyant moteur sur l'habitacle */
+.ouv-plaque::after { content: ""; position: absolute; inset: 0; opacity: calc(1 - var(--p)); mix-blend-mode: screen; background: radial-gradient(ellipse 9% 7% at 50% 53.8%, rgba(255, 107, 26, 0.32), transparent 70%); }
+/* la nuit autour du combiné : bleu Franklin très sombre ; elle se lève pendant le dézoom */
+.ouv-nuit { position: absolute; inset: 0; opacity: calc(1 - var(--p)); background: radial-gradient(ellipse 17% 19% at 51.5% 54%, rgba(4, 9, 22, 0) 45%, rgba(4, 9, 22, 0.45) 70%, rgba(3, 7, 16, 0.88) 100%), radial-gradient(ellipse 40% 40% at 51.5% 54%, transparent 60%, rgba(2, 4, 10, 0.6)); }
+/* la mise du contact, au premier affichage : le combiné s'allume en entier, puis ne garde que le voyant moteur (0,52 s) */
+@media (prefers-reduced-motion: no-preference) {
+  .ouv-tous { animation: ouv-tous 520ms 150ms both; }
+  .ouv-moteur { animation: ouv-moteur 520ms 150ms both; }
+}
+@keyframes ouv-tous { 0% { opacity: 0; } 25%, 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ouv-moteur { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
+.recit-une { gap: 16px; max-width: 640px; }
+.recit-une .recit-h1 { font-size: clamp(2.5rem, 1rem + 4.6vw, 5.5rem); line-height: 0.88; }
+.recit-une .ligne-h1 { white-space: nowrap; }
+.recit-une .recit-texte { max-width: 40ch; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9); }
+.recit-une .une-actions { display: flex; margin-top: 4px; }
+.recit-une .une-lieu { font-size: 0.9375rem; color: rgba(255, 255, 255, 0.72); }
+.recit-une .btn-plein { box-shadow: 0 0 0 0 rgba(255, 107, 26, 0), 0 10px 34px -6px rgba(255, 107, 26, 0.55); }
+@media (max-width: 759px) {
+  .film:not(.film--joue) .recit-une .une-actions { display: none; }   /* sans le film (mouvement réduit) : la barre du pouce reste */
+  .recit-une { gap: 12px; }
+  .recit-une .recit-h1 { font-size: min(calc((100vw - 2 * var(--marge)) / 8.2), 3.2rem); }   /* « On trouve la cause. » tient sur une ligne dès 320 px */
+  .recit-une .une-actions .btn-ligne { display: none; }
+  .recit-une .btn-plein { width: 100%; }
+  .recit-une .recit-texte { font-size: 0.9375rem; }
+}
+/* téléphone : pendant l'ouverture, le bouton du premier écran remplace la barre du pouce */
+.pouce { transition: transform 240ms var(--ease); }
+.ouverture-vue .pouce { transform: translateY(110%); }
+
+.recit-titre .signal { color: var(--signal); }
+/* v0.9.2 : premier écran en deux couches. À gauche le message et une action ; en haut à droite la fiche pratique (note, ouverture, adresse). */
+.recit-une { gap: 18px; max-width: 560px; }
+.recit-une .recit-h1 { font-size: clamp(2.4rem, 1rem + 3.3vw, 4.25rem); line-height: 0.92; letter-spacing: 0.005em; }
+.recit-une .recit-texte { font-size: 1.0625rem; color: rgba(255, 255, 255, 0.7); }
+.recit-une .une-actions { align-items: center; gap: 26px; margin-top: 6px; }
+.recit-une .une-lieu { display: none; }
+.lien-suite { display: inline-block; padding: 12px 0; color: rgba(255, 255, 255, 0.82); font-weight: 500; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 0 1px no-repeat; transition: background-size 220ms var(--ease), color 160ms ease; }
+.lien-suite span { display: inline-block; transition: translate 220ms var(--ease); }
+@media (hover: hover) and (pointer: fine) { .lien-suite:hover { color: #fff; background-size: 100% 1px; } .lien-suite:hover span { translate: 4px 0; } }
+.lien-suite:active { color: #fff; }
+/* la fiche : en haut à droite à l'ordinateur, en pastille en haut sur téléphone */
+.film-lieu { display: none; }
+@media (min-width: 1080px) {
+  .film-bas { left: auto; right: var(--bord); top: 22px; display: grid; justify-items: start; gap: 10px; padding: 16px 20px; min-width: 250px; border-radius: 12px; }
+  .film-etat { padding: 10px 0 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); width: 100%; }
+  .film-lieu { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.78); text-decoration: none; transition: color 160ms ease; }
+  .film-lieu .ico { width: 16px; height: 16px; color: var(--signal); }
+  .film-lieu:hover, .film-lieu:active { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+}
+@media (max-width: 759px) { .recit-une .recit-h1 { font-size: min(calc((100vw - 2 * var(--marge)) / 8.2), 3.2rem); } .recit-une { gap: 14px; } .recit-une .une-actions { gap: 0 26px; } .recit-une .une-lieu { display: flex; margin-top: -10px; font-size: 0.875rem; color: rgba(255, 255, 255, 0.62); } .recit-une .une-lieu .ico { display: none; } }
+/* le repère : nomme le voyant allumé ; il part avec la nuit */
+.ouv-repere { position: absolute; left: 49.96%; top: 53.77%; opacity: calc(1 - var(--p) * 3); font-size: calc(0.75rem / var(--hs)); pointer-events: none; }
+.ouv-anneau { position: absolute; left: -0.9em; top: -0.9em; width: 1.8em; height: 1.8em; border: 1px solid rgba(255, 140, 70, 0.9); border-radius: 50%; }
+.ouv-anneau::after { content: ""; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 6em; background: linear-gradient(rgba(255, 140, 70, 0), rgba(255, 140, 70, 0.9)); }
+.ouv-etiquette { position: absolute; left: -0.1em; bottom: 7.3em; display: grid; gap: 2px; white-space: nowrap; font: 500 1em/1.1 var(--chiffre); letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255, 255, 255, 0.9); padding: 0.45em 0.6em; border-radius: 3px; background: rgba(5, 7, 10, 0.72); }
+.ouv-etiquette b { font-weight: 500; color: var(--signal); }
+@media (prefers-reduced-motion: no-preference) {
+  .ouv-repere { animation: ouv-repere 480ms 700ms both; }
+  @keyframes ouv-repere { from { opacity: 0; translate: 0 6px; } }
+}
+/* le fond fondu : la lumière vient du combiné, l'ombre côté texte, un grain fin lie l'image et les lettres */
+.ouv-nuit { background: radial-gradient(ellipse 22% 24% at 51.5% 54%, rgba(4, 9, 22, 0) 30%, rgba(4, 9, 22, 0.5) 70%, rgba(3, 7, 16, 0.86) 100%); }
+.ouverture::after { content: ""; position: absolute; inset: 0; opacity: 0.09; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"); }
+@media (min-width: 760px) { .ouverture::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(5, 7, 10, 0.78), rgba(5, 7, 10, 0.35) 42%, transparent 62%); opacity: var(--voile-texte, 1); } }
+@media (orientation: portrait) and (max-height: 700px) { .ouv-etiquette, .ouv-anneau::after { display: none; } }

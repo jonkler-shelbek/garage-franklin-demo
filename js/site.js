@@ -200,11 +200,12 @@
     const film = document.querySelector('[data-film]');
     if (film && window.ScrollTrigger && !(navigator.connection && navigator.connection.saveData)) {
       const img = film.querySelector('[data-film-img]'); const N = 96;
-      const imgs = Array.from({ length: N }, (_, i) => { const im = new Image(); im.decoding = 'async'; im.src = `images/film/1280/${String(i).padStart(3, '0')}.webp`; return im; });
+      const D = 25;   // v0.9 : les images 000-024 (contact, approche) sont jouées par l'ouverture, on ne les charge plus
+      const imgs = Array.from({ length: N }, (_, i) => { const im = new Image(); im.decoding = 'async'; if (i >= D) im.src = `images/film/1280/${String(i).padStart(3, '0')}.webp`; return im; });
       const pret = (im) => (im.complete ? Promise.resolve() : new Promise((ok) => { im.onload = ok; im.onerror = ok; }));
       const ok = (n) => imgs[n].complete && imgs[n].naturalWidth;
       const cv = document.createElement('canvas'); cv.className = 'film-canvas'; cv.setAttribute('aria-hidden', 'true'); const cx = cv.getContext('2d');
-      let pos = 0;
+      let pos = D;
       const taille = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.clientHeight * d); peindre(pos); };
       const poser = (im, a) => {   // object-fit: cover ; en portrait, le cadre suit la voiture qui part à gauche en fin de film
         const k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight); const w = im.naturalWidth * k, h = im.naturalHeight * k;
@@ -217,34 +218,40 @@
         poser(imgs[a], 1); if (t > 0.02 && b !== a && ok(b)) poser(imgs[b], t);
       }
       const chiffre = film.querySelector('[data-note-film]');
-      Promise.all(imgs.slice(0, 12).map(pret)).then(() => {
+      Promise.all(imgs.slice(D, D + 8).map(pret)).then(() => {
         gsap.registerPlugin(window.ScrollTrigger);
         img.after(cv); film.classList.add('film--joue'); taille(); window.addEventListener('resize', taille); window.ScrollTrigger.refresh();
         if (chiffre) { const n = { x: 0 }; gsap.to(n, { x: 4.9, duration: 0.45, ease: 'power2.out', onUpdate: () => { chiffre.textContent = n.x.toFixed(1).replace('.', ','); } }); }
         gsap.from(film.querySelector('.film-bas'), { y: -10, opacity: 0, duration: 0.4, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity' });
-        const w = { i: 11 };
-        const v = { i: 0 };   // le contact : 0,5 s (E30) ; si le visiteur défile déjà, le défilement l'emporte
-        gsap.to(v, { i: 11, duration: 0.5, ease: 'power1.inOut', onUpdate: () => { if (w.i < 11.01) peindre(v.i); }, onComplete: () => peindre(w.i) });
-        const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: film, start: 'top top', end: 'bottom bottom', scrub: 0.8 } });
+        const w = { i: D };
+        // v0.9 : le premier 14 % du défilement appartient à l'ouverture (elle lève les yeux vers le pare-brise jusqu'à l'image 025), le film garde le reste
+        const H = 0.14; const T = (x) => H + x * (1 - H);
+        const ouv = film.querySelector('.ouverture');
+        document.body.classList.add('ouverture-vue');
+        const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: film, start: 'top top', end: 'bottom bottom', scrub: 0.8, onUpdate: (s) => document.body.classList.toggle('ouverture-vue', s.progress < H * 0.7) } });
+        tl.to(ouv.firstElementChild, { '--p': 1, duration: H, ease: 'power1.in' }, 0);   // accélère : le mouvement continue dans le film sans s'arrêter
+        tl.to(ouv, { '--voile-texte': 0, duration: H * 0.8 }, 0);   // l'ombre du côté du texte part avec lui
+        tl.to(ouv, { autoAlpha: 0, duration: 0.025 }, H - 0.01);
         let arret;   // à l'arrêt du défilement, une image nette, pas un fondu de deux
-        tl.to(w, { i: N - 1, duration: 1, onUpdate: () => { peindre(w.i); clearTimeout(arret); arret = setTimeout(() => peindre(Math.round(w.i)), 140); } }, 0);
+        tl.to(w, { i: N - 1, duration: 1 - H, onUpdate: () => { peindre(w.i); clearTimeout(arret); arret = setTimeout(() => peindre(Math.round(w.i)), 140); } }, H);
         tl.to(film.querySelector('.film-defiler'), { opacity: 0, duration: 0.04 }, 0);
         // Le récit : une étape par plan. Chaque étape entre mot à mot (sort du flou) et repart vers le haut ; la 1re est là dès l'ouverture.
         film.querySelectorAll('[data-recit]').forEach((e, k) => {
-          const [a, b] = e.dataset.recit.split(' ').map(Number); const mots = k === 0 ? e.children : e.querySelectorAll('.recit-titre span'); const reste = e.querySelectorAll('.recit-texte');
+          const [a, b] = e.dataset.recit.split(' ').map((x) => T(Number(x))); const mots = k === 0 ? e.children : e.querySelectorAll('.recit-titre span'); const reste = e.querySelectorAll('.recit-texte');
           if (k === 0) {
             // entrée portée par le bloc, sortie par ses enfants : les deux animations ne se disputent jamais les mêmes éléments
             gsap.from(e, { y: 18, opacity: 0, filter: 'blur(8px)', duration: 0.45, delay: 0.1, ease: 'power3.out', clearProps: 'transform,opacity,filter' });
           } else {
             tl.fromTo(mots, { yPercent: 50, opacity: 0, filter: 'blur(8px)' }, { yPercent: 0, opacity: 1, filter: 'blur(0px)', duration: 0.05, stagger: 0.015, ease: 'power3.out' }, a);
-            tl.fromTo(reste, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.05, ease: 'power3.out' }, a + 0.02);
+            if (reste.length) tl.fromTo(reste, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.05, ease: 'power3.out' }, a + 0.02);
           }
           if (b < 1) {
-            tl.to(mots, { yPercent: -40, opacity: 0, filter: 'blur(6px)', duration: 0.04, stagger: 0.01, ease: 'power2.in' }, b - 0.04);
-            tl.to(reste, { opacity: 0, duration: 0.03 }, b - 0.04);
+            const sortie = k === 0 ? 0.015 : b - 0.04;   // l'ouverture part dès le début du dézoom
+            tl.to(mots, { yPercent: -40, opacity: 0, filter: 'blur(6px)', duration: 0.04, stagger: 0.01, ease: 'power2.in' }, sortie);
+            if (reste.length) tl.to(reste, { opacity: 0, duration: 0.03 }, sortie);
           }
         });
-        tl.fromTo(film.querySelector('.film-voile'), { opacity: 0 }, { opacity: 0.85, duration: 0.12 }, 0.88);   // la fin du film se fond dans la section suivante
+        tl.fromTo(film.querySelector('.film-voile'), { opacity: 0 }, { opacity: 0.85, duration: 0.12 * (1 - H) }, T(0.88));   // la fin du film se fond dans la section suivante
       });
     }
     // La mise du contact (une fois, au chargement) : tous les voyants s'allument, les aiguilles balaient le cadran et reviennent,
